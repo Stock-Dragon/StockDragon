@@ -5,7 +5,6 @@ services:
     command: server -dir=/data -filer -s3 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
     ports:
       - "9333:9333"   # master UI
-      - "8080:8080"   # volume server
       - "8888:8888"   # filer UI
       - "8333:8333"   # S3 API
     volumes:
