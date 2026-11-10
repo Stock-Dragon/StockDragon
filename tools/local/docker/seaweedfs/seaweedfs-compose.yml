@@ -1,0 +1,36 @@
+services:
+  seaweedfs:
+    image: chrislusf/seaweedfs:v3.33
+    container_name: stockdragon-seaweedfs
+    command: server -dir=/data -filer -s3 -s3.config=/etc/seaweedfs/s3.json -master.volumeSizeLimitMB=1024
+    ports:
+      - "9333:9333"   # master UI
+      - "8080:8080"   # volume server
+      - "8888:8888"   # filer UI
+      - "8333:8333"   # S3 API
+    volumes:
+      - stockdragon-seaweedfs-data:/data
+      - ./s3.json:/etc/seaweedfs/s3.json:ro,Z
+    networks:
+      - stockdragon-net
+
+  seaweedfs-init:
+    image: chrislusf/seaweedfs:v3.33
+    container_name: stockdragon-seaweedfs-init
+    depends_on:
+      - seaweedfs
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until wget -q -O /dev/null http://seaweedfs:8888/; do sleep 1; done
+        echo "s3.bucket.create -name logos" | weed shell -master=seaweedfs:9333
+    networks:
+      - stockdragon-net
+
+networks:
+  stockdragon-net:
+    name: stockdragon-net
+
+volumes:
+  stockdragon-seaweedfs-data:
