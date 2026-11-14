@@ -11,6 +11,7 @@ dependencies {
     developmentOnly libs.springboot4.dotenv
 
     implementation project(':modules:auth')
+    implementation project(':modules:wallet')
     implementation project(':modules:analysis-technical')
     implementation project(':modules:analysis-fundamental')
     implementation project(':modules:analysis-sentiment')
