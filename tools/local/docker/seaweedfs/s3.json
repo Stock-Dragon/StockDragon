@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "stockdragon",
+      "credentials": [
+        {
+          "accessKey": "stockdragon",
+          "secretKey": "stockdragon"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

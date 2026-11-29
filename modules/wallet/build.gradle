@@ -1,0 +1,11 @@
+plugins {
+    id 'stockdragon.java-conventions'
+}
+
+dependencies {
+    implementation 'com.stockdragon.libraries:jpa-commons:1.0'
+
+    implementation libs.spring.boot.starter.data.jpa
+
+    runtimeOnly libs.postgresql
+}

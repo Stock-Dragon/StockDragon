@@ -8,9 +8,9 @@ import java.util.List;
 
 public interface FinancialStatementsQuery {
 
-    List<AnnualFact> getAnnualFacts(String isin, CanonicalItem item, RestatementPolicy policy);
+    List<AnnualFact> getAnnualFacts(String ticker, CanonicalItem item, RestatementPolicy policy);
 
-    default List<AnnualFact> getAnnualFacts(String isin, CanonicalItem item) {
-        return getAnnualFacts(isin, item, RestatementPolicy.LATEST_RESTATED);
+    default List<AnnualFact> getAnnualFacts(String ticker, CanonicalItem item) {
+        return getAnnualFacts(ticker, item, RestatementPolicy.LATEST_RESTATED);
     }
 }

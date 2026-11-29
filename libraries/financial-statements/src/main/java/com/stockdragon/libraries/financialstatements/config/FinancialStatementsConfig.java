@@ -17,10 +17,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.stockdragon.libraries.financialstatements"
 })
 @EnableJpaRepositories(basePackages = "com.stockdragon.libraries.financialstatements.repository")
-@Import({
-        OpenFigiRestClientConfig.class,
-        SecRestClientConfig.class
-})
+@Import(SecRestClientConfig.class)
 public class FinancialStatementsConfig {
 
     @Bean

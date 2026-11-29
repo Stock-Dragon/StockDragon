@@ -11,6 +11,11 @@ def databaseConfigs = [
         'Database - Delete DB'           : 'delete-db',
 ]
 
+def seaweedfsConfigs = [
+        'SeaweedFS - Start SeaweedFS'    : 'start-seaweedfs',
+        'SeaweedFS - Delete SeaweedFS'   : 'delete-seaweedfs',
+]
+
 // display name -> npm script from package.json
 def frontendConfigs = [
         'Frontend - Start Dev Server'    : 'dev',
@@ -107,4 +112,12 @@ tasks.register('generateFrontendRunConfigurations') {
 
 tasks.register('deleteFrontendRunConfigurations') {
     doLast { deleteRunConfigurations(frontendConfigs) }
+}
+
+tasks.register('generateSeaweedfsRunConfigurations') {
+    doLast { writeRunConfigurations(seaweedfsConfigs) }
+}
+
+tasks.register('deleteSeaweedfsRunConfigurations') {
+    doLast { deleteRunConfigurations(seaweedfsConfigs) }
 }
