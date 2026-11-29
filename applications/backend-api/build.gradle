@@ -17,4 +17,5 @@ dependencies {
     implementation project(':modules:analysis-sentiment')
 
     implementation 'com.stockdragon.libraries:financial-statements:1.0'
+    implementation 'com.stockdragon.libraries:instruments-provider:1.0'
 }

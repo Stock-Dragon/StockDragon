@@ -4,5 +4,5 @@ import com.stockdragon.libraries.financialstatements.model.dto.IngestionResult;
 
 public interface FinancialStatementsIngestion {
 
-    IngestionResult ingest(String isin);
+    IngestionResult ingest(String ticker);
 }
