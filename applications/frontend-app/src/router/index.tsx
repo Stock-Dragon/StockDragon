@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
-import { GuestOnly, RequireAuth } from '@/components/auth/RouteGuards'
+import { GuestOnly, RequireAdmin, RequireAuth } from '@/components/auth/RouteGuards'
 import { AdministrationPage } from '@/pages/AdministrationPage/AdministrationPage'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AuthLayout } from '@/components/layout/AuthLayout'
@@ -34,7 +34,10 @@ export const router = createBrowserRouter([
           { path: paths.main, element: <MainPage /> },
           { path: paths.wallet, element: <WalletPage /> },
           { path: paths.instruments, element: <InstrumentsPage /> },
-          { path: paths.administration, element: <AdministrationPage /> },
+          {
+            element: <RequireAdmin />,
+            children: [{ path: paths.administration, element: <AdministrationPage /> }],
+          },
         ],
       },
     ],

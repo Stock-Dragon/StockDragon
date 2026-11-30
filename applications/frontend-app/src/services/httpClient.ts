@@ -18,17 +18,37 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler
 }
 
+/** Paged list returned by the backend (Spring `Page` mapped to a record). */
+export interface PageResponse<T> {
+  content: T[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: unknown
+  /** Query string parameters; undefined and empty values are skipped. */
+  query?: Record<string, string | number | undefined>
 }
 
-export async function request<T>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
-  const token = tokenStorage.read()?.token
+function buildUrl(path: string, query: RequestOptions['query']): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value !== undefined && value !== '') params.append(key, String(value))
+  }
+  const search = params.toString()
+  return `${API_BASE}${path}${search ? `?${search}` : ''}`
+}
+
+export async function request<T>(path: string, { method = 'GET', body, query }: RequestOptions = {}): Promise<T> {
+  const token = tokenStorage.read()
 
   let response: Response
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(buildUrl(path, query), {
       method,
       headers: {
         ...(body !== undefined && { 'Content-Type': 'application/json' }),

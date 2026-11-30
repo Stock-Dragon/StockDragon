@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Lock, LogIn, Mail, UserPlus } from 'lucide-react'
+import { Alert } from '@/components/common/Alert'
 import { Button } from '@/components/common/Button'
 import { TextField } from '@/components/common/TextField'
 
@@ -96,14 +97,7 @@ export function AuthForm({
         error={errors.password}
       />
 
-      {formError && (
-        <p
-          role="alert"
-          className="rounded-control border border-negative/45 bg-negative/10 px-3.5 py-2.5 text-[0.9rem] text-negative"
-        >
-          {formError}
-        </p>
-      )}
+      {formError && <Alert>{formError}</Alert>}
 
       <Button type="submit" fullWidth disabled={submitting}>
         <SubmitIcon size={17} />

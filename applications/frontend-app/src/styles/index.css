@@ -51,6 +51,7 @@
   --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-float: float 7s ease-in-out infinite;
   --animate-drift: drift 22s ease-in-out infinite alternate;
+  --animate-indeterminate: indeterminate 1.4s ease-in-out infinite;
 
   /* Breakpoint where the sidebar becomes permanent (`desktop:` variant) */
   --breakpoint-desktop: 900px;
@@ -58,6 +59,15 @@
   @keyframes float {
     50% {
       transform: translateY(-14px);
+    }
+  }
+
+  @keyframes indeterminate {
+    from {
+      left: -35%;
+    }
+    to {
+      left: 100%;
     }
   }
 

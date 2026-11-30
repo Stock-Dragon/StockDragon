@@ -8,6 +8,12 @@ export function RequireAuth() {
   return isAuthenticated ? <Outlet /> : <Navigate to={paths.login} replace />
 }
 
+/** Renders nested routes only for administrators; other users go back to the main page. */
+export function RequireAdmin() {
+  const { isAdmin } = useAuth()
+  return isAdmin ? <Outlet /> : <Navigate to={paths.main} replace />
+}
+
 /** Login / register are for signed-out users; signed-in users are sent to the app. */
 export function GuestOnly() {
   const { isAuthenticated } = useAuth()

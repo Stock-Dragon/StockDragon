@@ -1,26 +1,39 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { authService, type AuthResponse, type Credentials } from '@/services/authService'
 import { setUnauthorizedHandler } from '@/services/httpClient'
-import { tokenStorage, type StoredSession } from '@/services/tokenStorage'
-import { getJwtExpiry, isJwtExpired } from '@/utils/jwt'
-import { AuthContext, type AuthContextValue } from './AuthContext'
+import { tokenStorage } from '@/services/tokenStorage'
+import { decodeJwtPayload, getJwtExpiry, isJwtExpired } from '@/utils/jwt'
+import { AuthContext, type AuthContextValue, type AuthUser } from './AuthContext'
 
-/** Restores the session from storage, dropping it if the token has already expired. */
-function loadSession(): StoredSession | null {
-  const session = tokenStorage.read()
-  if (!session || isJwtExpired(session.token)) {
-    tokenStorage.clear()
-    return null
-  }
+interface Session {
+  token: string
+  user: AuthUser
+}
+
+/** Builds a session from a token; null when it is expired or lacks the expected claims. */
+function toSession(token: string): Session | null {
+  const claims = decodeJwtPayload(token)
+  if (!claims || isJwtExpired(token)) return null
+  const { sub, email, role } = claims
+  if (typeof sub !== 'string' || typeof email !== 'string' || (role !== 'USER' && role !== 'ADMIN')) return null
+  return { token, user: { id: sub, email, role } }
+}
+
+/** Restores the session from storage, dropping tokens that are expired or in an old format. */
+function loadSession(): Session | null {
+  const token = tokenStorage.read()
+  const session = token ? toSession(token) : null
+  if (!session) tokenStorage.clear()
   return session
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<StoredSession | null>(loadSession)
+  const [session, setSession] = useState<Session | null>(loadSession)
 
-  const startSession = useCallback(({ token, email }: AuthResponse) => {
-    const next = { token, email }
-    tokenStorage.write(next)
+  const startSession = useCallback(({ token }: AuthResponse) => {
+    const next = toSession(token)
+    if (!next) throw new Error('The server returned an invalid session token.')
+    tokenStorage.write(token)
     setSession(next)
   }, [])
 
@@ -47,7 +60,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session, logout])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ email: session?.email ?? null, isAuthenticated: session !== null, login, register, logout }),
+    () => ({
+      user: session?.user ?? null,
+      isAuthenticated: session !== null,
+      isAdmin: session?.user.role === 'ADMIN',
+      login,
+      register,
+      logout,
+    }),
     [session, login, register, logout],
   )
 
