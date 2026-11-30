@@ -1,6 +1,7 @@
 package com.stockdragon.modules.auth.security;
 
 import com.stockdragon.modules.auth.service.api.JwtService;
+import com.stockdragon.modules.auth.service.api.UserPrincipalService;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -11,14 +12,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.UUID;
 
 @Slf4j
 @Component
@@ -32,7 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String DEBUG_TOKEN_REJECTED = "Rejected JWT: {}";
 
     private final JwtService jwtService;
-    private final UserDetailsService userDetailsService;
+    private final UserPrincipalService userPrincipalService;
 
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request,
@@ -53,14 +53,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticate(String token, HttpServletRequest request) {
-        String email = jwtService.extractUserName(token);
-        if (email == null || SecurityContextHolder.getContext().getAuthentication() != null) {
+        if (SecurityContextHolder.getContext().getAuthentication() != null) {
             return;
         }
-        UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-        if (jwtService.isTokenValid(token, userDetails)) {
+        UUID userId = jwtService.extractUserId(token);
+        UserPrincipal principal = userPrincipalService.loadUserById(userId);
+        if (jwtService.isTokenValid(token, principal)) {
             UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+                    new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authToken);
         }

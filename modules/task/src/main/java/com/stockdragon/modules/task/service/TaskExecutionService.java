@@ -33,14 +33,14 @@ public class TaskExecutionService {
     private final UserRepository userRepository;
 
     @Transactional
-    public UUID create(String taskKey, String triggeredByEmail) {
+    public UUID create(String taskKey, UUID triggeredByUserId) {
         Task task = taskRepository.findByKey(taskKey)
                 .filter(Task::isAvailable)
                 .orElseThrow(() -> new TaskNotFoundException(taskKey));
         if (taskExecutionRepository.existsByTaskAndStatusIn(task, TaskExecutionStatus.ACTIVE)) {
             throw new TaskAlreadyRunningException(taskKey);
         }
-        User triggeredBy = triggeredByEmail == null ? null : userRepository.findByEmail(triggeredByEmail).orElse(null);
+        User triggeredBy = triggeredByUserId == null ? null : userRepository.findById(triggeredByUserId).orElse(null);
         try {
             return taskExecutionRepository.saveAndFlush(new TaskExecution(task, triggeredBy)).getId();
         } catch (DataIntegrityViolationException e) {

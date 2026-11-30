@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -43,6 +44,26 @@ public class UserDetailsServiceImplTest {
         when(userRepository.findByEmail("missing@stockdragon.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.loadUserByUsername("missing@stockdragon.com"))
+                .isInstanceOf(UsernameNotFoundException.class);
+    }
+
+    @Test
+    void loadsUserById() {
+        UUID id = UUID.randomUUID();
+        User user = new User("test@stockdragon.com", "hash", UserRole.USER);
+        when(userRepository.findById(id)).thenReturn(Optional.of(user));
+
+        var result = service.loadUserById(id);
+
+        assertThat(result.getUsername()).isEqualTo("test@stockdragon.com");
+    }
+
+    @Test
+    void throwsWhenUserIdNotFound() {
+        UUID id = UUID.randomUUID();
+        when(userRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.loadUserById(id))
                 .isInstanceOf(UsernameNotFoundException.class);
     }
 }

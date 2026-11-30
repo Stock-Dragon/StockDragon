@@ -30,7 +30,7 @@ import static org.mockito.Mockito.when;
 class TaskRunnerTest {
 
     private static final String KEY = "test-task";
-    private static final String EMAIL = "admin@stockdragon.com";
+    private static final UUID USER_ID = UUID.randomUUID();
     private static final UUID EXECUTION_ID = UUID.randomUUID();
 
     @Mock
@@ -54,7 +54,7 @@ class TaskRunnerTest {
         when(taskExecutionService.markRunning(EXECUTION_ID)).thenReturn(true);
         when(taskExecutionService.markFinished(EXECUTION_ID)).thenReturn(TaskExecutionStatus.SUCCEEDED);
 
-        UUID executionId = runner.start(KEY, EMAIL);
+        UUID executionId = runner.start(KEY, USER_ID);
 
         assertThat(executionId).isEqualTo(EXECUTION_ID);
         verify(handler).execute(any(TaskContext.class));
@@ -68,7 +68,7 @@ class TaskRunnerTest {
         when(taskExecutionService.markRunning(EXECUTION_ID)).thenReturn(true);
         doThrow(new IllegalStateException("XTB is down")).when(handler).execute(any());
 
-        runner.start(KEY, EMAIL);
+        runner.start(KEY, USER_ID);
 
         verify(taskExecutionService).markFailed(EXECUTION_ID, "XTB is down");
         verify(taskExecutionService, never()).markFinished(any());
@@ -80,7 +80,7 @@ class TaskRunnerTest {
         when(taskExecutionService.markRunning(EXECUTION_ID)).thenReturn(true);
         doThrow(new NullPointerException()).when(handler).execute(any());
 
-        runner.start(KEY, EMAIL);
+        runner.start(KEY, USER_ID);
 
         verify(taskExecutionService).markFailed(EXECUTION_ID, "NullPointerException");
     }
@@ -90,7 +90,7 @@ class TaskRunnerTest {
         givenStartableTask();
         when(taskExecutionService.markRunning(EXECUTION_ID)).thenReturn(false);
 
-        runner.start(KEY, EMAIL);
+        runner.start(KEY, USER_ID);
 
         verify(handler, never()).execute(any());
         verify(taskExecutionService, never()).markFinished(any());
@@ -100,7 +100,7 @@ class TaskRunnerTest {
     void throwsForUnknownTask() {
         when(taskRegistry.find(KEY)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> runner.start(KEY, EMAIL)).isInstanceOf(TaskNotFoundException.class);
+        assertThatThrownBy(() -> runner.start(KEY, USER_ID)).isInstanceOf(TaskNotFoundException.class);
         verifyNoInteractions(taskExecutionService);
     }
 
@@ -112,12 +112,12 @@ class TaskRunnerTest {
         };
         runner = new TaskRunner(taskRegistry, taskExecutionService, rejecting);
 
-        assertThatThrownBy(() -> runner.start(KEY, EMAIL)).isInstanceOf(RejectedExecutionException.class);
+        assertThatThrownBy(() -> runner.start(KEY, USER_ID)).isInstanceOf(RejectedExecutionException.class);
         verify(taskExecutionService).markFailed(EXECUTION_ID, "shutting down");
     }
 
     private void givenStartableTask() {
         when(taskRegistry.find(KEY)).thenReturn(Optional.of(handler));
-        when(taskExecutionService.create(KEY, EMAIL)).thenReturn(EXECUTION_ID);
+        when(taskExecutionService.create(KEY, USER_ID)).thenReturn(EXECUTION_ID);
     }
 }

@@ -1,19 +1,23 @@
 package com.stockdragon.modules.auth.service;
 
+import com.stockdragon.modules.auth.security.UserPrincipal;
 import com.stockdragon.modules.auth.service.api.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.util.Date;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
 public class JwtServiceImpl implements JwtService {
+
+    private static final String EMAIL_CLAIM = "email";
+    private static final String ROLE_CLAIM = "role";
 
     @Value("${stockdragon.security.jwt.secret}")
     private String secret;
@@ -22,11 +26,13 @@ public class JwtServiceImpl implements JwtService {
     private long expirationMinutes;
 
     @Override
-    public String generateToken(UserDetails userDetails) {
+    public String generateToken(UserPrincipal principal) {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMinutes * 60 * 1000);
         return Jwts.builder()
-                .subject(userDetails.getUsername())
+                .subject(principal.getUserId().toString())
+                .claim(EMAIL_CLAIM, principal.getUsername())
+                .claim(ROLE_CLAIM, principal.getRole().name())
                 .issuedAt(now)
                 .expiration(expiry)
                 .signWith(getSigningKey())
@@ -34,14 +40,13 @@ public class JwtServiceImpl implements JwtService {
     }
 
     @Override
-    public String extractUserName(String token) {
-        return extractClaim(token, Claims::getSubject);
+    public UUID extractUserId(String token) {
+        return UUID.fromString(extractClaim(token, Claims::getSubject));
     }
 
     @Override
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        String username = extractUserName(token);
-        return username.equals(userDetails.getUsername())
+    public boolean isTokenValid(String token, UserPrincipal principal) {
+        return extractUserId(token).equals(principal.getUserId())
                 && !isTokenExpired(token);
     }
 

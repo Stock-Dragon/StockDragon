@@ -11,6 +11,7 @@ dependencies {
     implementation 'com.stockdragon.libraries:seaweed:1.0'
 
     implementation libs.spring.boot.starter.data.jpa
+    implementation libs.spring.boot.starter.security
     implementation libs.spring.web
 
     testImplementation libs.spring.boot.testcontainers

@@ -27,9 +27,9 @@ public class TaskRunner {
     private final TaskExecutionService taskExecutionService;
     private final Executor taskRunnerExecutor;
 
-    public UUID start(String taskKey, String triggeredByEmail) {
+    public UUID start(String taskKey, UUID triggeredByUserId) {
         TaskHandler handler = taskRegistry.find(taskKey).orElseThrow(() -> new TaskNotFoundException(taskKey));
-        UUID executionId = taskExecutionService.create(taskKey, triggeredByEmail);
+        UUID executionId = taskExecutionService.create(taskKey, triggeredByUserId);
         try {
             taskRunnerExecutor.execute(() -> run(handler, executionId));
         } catch (RejectedExecutionException e) {

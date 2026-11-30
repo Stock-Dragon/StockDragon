@@ -1,49 +1,68 @@
 package com.stockdragon.modules.auth.service;
 
-import com.stockdragon.modules.auth.service.api.JwtService;
+import com.stockdragon.modules.auth.model.persistence.User;
+import com.stockdragon.modules.auth.model.type.UserRole;
+import com.stockdragon.modules.auth.security.UserPrincipal;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class JwtServiceTest {
 
-    private JwtService jwtService;
+    private static final String SECRET = "test-secret-key-min-32-characters-long-for-hs256";
+
+    private JwtServiceImpl jwtService;
 
     @BeforeEach
     void setUp() {
-        jwtService = new JwtServiceImpl();
-        ReflectionTestUtils.setField(jwtService, "secret", "test-secret-key-min-32-characters-long-for-hs256");
-        ReflectionTestUtils.setField(jwtService, "expirationMinutes", 60L);
+        jwtService = service(60L);
     }
 
     @Test
-    void generatesTokenContainingUsername() {
-        UserDetails userDetails = User.withUsername("test@stockdragon.com").password("irrelevant").authorities("ROLE_USER").build();
+    void storesUserIdAsSubjectWithEmailAndRoleClaims() {
+        UserPrincipal principal = principal("admin@stockdragon.com", UserRole.ADMIN);
 
-        String token = jwtService.generateToken(userDetails);
+        String token = jwtService.generateToken(principal);
 
-        assertThat(token).isNotBlank();
-        assertThat(jwtService.extractUserName(token)).isEqualTo("test@stockdragon.com");
+        var claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes())).build()
+                .parseSignedClaims(token).getPayload();
+        assertThat(claims.getSubject()).isEqualTo(principal.getUserId().toString());
+        assertThat(claims.get("email", String.class)).isEqualTo("admin@stockdragon.com");
+        assertThat(claims.get("role", String.class)).isEqualTo("ADMIN");
+        assertThat(claims.getIssuedAt()).isNotNull();
+        assertThat(claims.getExpiration()).isAfter(claims.getIssuedAt());
+    }
+
+    @Test
+    void extractsUserId() {
+        UserPrincipal principal = principal("test@stockdragon.com", UserRole.USER);
+
+        String token = jwtService.generateToken(principal);
+
+        assertThat(jwtService.extractUserId(token)).isEqualTo(principal.getUserId());
     }
 
     @Test
     void tokenIsValidForMatchingUser() {
-        UserDetails userDetails = User.withUsername("test@stockdragon.com").password("irrelevant").authorities("ROLE_USER").build();
+        UserPrincipal principal = principal("test@stockdragon.com", UserRole.USER);
 
-        String token = jwtService.generateToken(userDetails);
+        String token = jwtService.generateToken(principal);
 
-        assertThat(jwtService.isTokenValid(token, userDetails)).isTrue();
+        assertThat(jwtService.isTokenValid(token, principal)).isTrue();
     }
 
     @Test
     void tokenIsInvalidForDifferentUser() {
-        UserDetails original = User.withUsername("test@stockdragon.com").password("irrelevant").authorities("ROLE_USER").build();
-        UserDetails different = User.withUsername("other@stockdragon.com").password("irrelevant").authorities("ROLE_USER").build();
+        UserPrincipal original = principal("test@stockdragon.com", UserRole.USER);
+        UserPrincipal different = principal("other@stockdragon.com", UserRole.USER);
 
         String token = jwtService.generateToken(original);
 
@@ -51,15 +70,37 @@ public class JwtServiceTest {
     }
 
     @Test
+    void rejectsTokenWithNonUuidSubject() {
+        String legacyToken = Jwts.builder()
+                .subject("test@stockdragon.com")
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes()))
+                .compact();
+
+        assertThatThrownBy(() -> jwtService.extractUserId(legacyToken))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void expiredTokenThrowsExpiredJwtException() {
-        JwtServiceImpl impl = new JwtServiceImpl();
-        ReflectionTestUtils.setField(impl, "secret", "test-secret-key-min-32-characters-long-for-hs256");
-        ReflectionTestUtils.setField(impl, "expirationMinutes", -1L);
+        JwtServiceImpl expiring = service(-1L);
+        UserPrincipal principal = principal("test@stockdragon.com", UserRole.USER);
 
-        UserDetails userDetails = User.withUsername("test@stockdragon.com").password("irrelevant").authorities("ROLE_USER").build();
-        String token = impl.generateToken(userDetails);
+        String token = expiring.generateToken(principal);
 
-        assertThatThrownBy(() -> impl.isTokenValid(token, userDetails))
-                .isInstanceOf(io.jsonwebtoken.ExpiredJwtException.class);
+        assertThatThrownBy(() -> expiring.isTokenValid(token, principal))
+                .isInstanceOf(ExpiredJwtException.class);
+    }
+
+    private JwtServiceImpl service(long expirationMinutes) {
+        JwtServiceImpl service = new JwtServiceImpl();
+        ReflectionTestUtils.setField(service, "secret", SECRET);
+        ReflectionTestUtils.setField(service, "expirationMinutes", expirationMinutes);
+        return service;
+    }
+
+    private UserPrincipal principal(String email, UserRole role) {
+        User user = new User(email, "irrelevant", role);
+        ReflectionTestUtils.setField(user, "id", UUID.randomUUID());
+        return new UserPrincipal(user);
     }
 }
