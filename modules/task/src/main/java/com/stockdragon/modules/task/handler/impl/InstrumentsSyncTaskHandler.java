@@ -9,6 +9,7 @@ import com.stockdragon.modules.task.handler.TaskHandler;
 import com.stockdragon.modules.wallet.model.dto.FinancialInstrumentData;
 import com.stockdragon.modules.wallet.model.dto.FinancialInstrumentSyncResult;
 import com.stockdragon.modules.wallet.service.api.FinancialInstrumentService;
+import com.stockdragon.modules.wallet.util.LogoFiles;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,9 +26,6 @@ public class InstrumentsSyncTaskHandler implements TaskHandler {
     private static final String NAME = "XTB instruments synchronization";
     private static final String DESCRIPTION =
             "Fetches instruments from XTB, stores their logos and updates the financial instruments catalogue.";
-
-    private static final String SVG_EXTENSION = ".svg";
-    private static final String PNG_EXTENSION = ".png";
 
     private static final String LOG_FETCHING = "Fetching instruments from XTB";
     private static final String LOG_FETCHED = "Fetched %d instruments, skipped %d with missing symbol, name, type or currency";
@@ -80,10 +78,10 @@ public class InstrumentsSyncTaskHandler implements TaskHandler {
         List<StoredFile> files = new ArrayList<>();
         for (FetchedInstrument instrument : batch) {
             if (instrument.logoSvg() != null) {
-                files.add(StoredFile.svg(instrument.symbol() + SVG_EXTENSION, instrument.logoSvg()));
+                files.add(StoredFile.svg(LogoFiles.svgFileId(instrument.symbol()), instrument.logoSvg()));
             }
             if (instrument.logoPng() != null) {
-                files.add(StoredFile.png(instrument.symbol() + PNG_EXTENSION, instrument.logoPng()));
+                files.add(StoredFile.png(LogoFiles.pngFileId(instrument.symbol()), instrument.logoPng()));
             }
         }
         if (!files.isEmpty()) {
