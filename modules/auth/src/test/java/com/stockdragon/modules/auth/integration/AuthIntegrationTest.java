@@ -1,5 +1,6 @@
 package com.stockdragon.modules.auth.integration;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -14,6 +15,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -92,5 +94,32 @@ class AuthIntegrationTest {
                                 {"email":"wrongpass@stockdragon.com","password":"totally-wrong"}
                                 """))
                 .andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void protectedEndpointRejectsRequestWithoutToken() throws Exception {
+        mockMvc.perform(get("/api/v1/protected"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void protectedEndpointRejectsMalformedToken() throws Exception {
+        mockMvc.perform(get("/api/v1/protected").header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void protectedEndpointAcceptsValidToken() throws Exception {
+        String response = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"protected@stockdragon.com","password":"password123"}
+                                """))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String token = JsonPath.read(response, "$.token");
+
+        mockMvc.perform(get("/api/v1/protected").header("Authorization", "Bearer " + token))
+                .andExpect(status().isNotFound());
     }
 }
