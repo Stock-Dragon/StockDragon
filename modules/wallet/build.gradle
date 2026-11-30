@@ -3,6 +3,8 @@ plugins {
 }
 
 dependencies {
+    implementation project(':modules:auth')
+
     implementation 'com.stockdragon.libraries:jpa-commons:1.0'
 
     implementation libs.spring.boot.starter.data.jpa
