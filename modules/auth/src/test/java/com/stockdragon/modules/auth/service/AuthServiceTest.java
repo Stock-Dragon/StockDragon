@@ -14,7 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.userdetails.UserDetails;
+import com.stockdragon.modules.auth.security.UserPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -48,7 +48,7 @@ public class AuthServiceTest {
         RegisterRequest request = new RegisterRequest("new@stockdragon.com", "password123");
         when(userRepository.existsByEmail("new@stockdragon.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("hashed-password");
-        when(jwtService.generateToken(any(UserDetails.class))).thenReturn("fake-jwt-token");
+        when(jwtService.generateToken(any(UserPrincipal.class))).thenReturn("fake-jwt-token");
 
         AuthResponse response = authService.register(request);
 
@@ -74,7 +74,7 @@ public class AuthServiceTest {
         User user = new User("test@stockdragon.com", "hashed-password", UserRole.USER);
 
         when(userRepository.findByEmail("test@stockdragon.com")).thenReturn(Optional.of(user));
-        when(jwtService.generateToken(any(UserDetails.class))).thenReturn("fake-jwt-token");
+        when(jwtService.generateToken(any(UserPrincipal.class))).thenReturn("fake-jwt-token");
 
         AuthResponse response = authService.login(request);
 

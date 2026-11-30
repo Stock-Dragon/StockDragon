@@ -1,13 +1,14 @@
 package com.stockdragon.modules.auth.service.api;
 
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
+import com.stockdragon.modules.auth.security.UserPrincipal;
+
+import java.util.UUID;
 
 public interface JwtService {
 
-    String generateToken(UserDetails userDetails);
+    String generateToken(UserPrincipal principal);
 
-    String extractUserName(String token);
+    UUID extractUserId(String token);
 
-    boolean isTokenValid(String token, UserDetails userDetails);
+    boolean isTokenValid(String token, UserPrincipal principal);
 }

@@ -12,10 +12,12 @@ dependencies {
 
     implementation project(':modules:auth')
     implementation project(':modules:wallet')
+    implementation project(':modules:task')
     implementation project(':modules:analysis-technical')
     implementation project(':modules:analysis-fundamental')
     implementation project(':modules:analysis-sentiment')
 
     implementation 'com.stockdragon.libraries:financial-statements:1.0'
     implementation 'com.stockdragon.libraries:instruments-provider:1.0'
+    implementation 'com.stockdragon.libraries:seaweed:1.0'
 }
