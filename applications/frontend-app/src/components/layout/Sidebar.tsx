@@ -11,7 +11,9 @@ interface SidebarProps {
 }
 
 export function Sidebar({ open, onClose }: SidebarProps) {
-  const { email, logout } = useAuth()
+  const { user, isAdmin, logout } = useAuth()
+  const email = user?.email ?? ''
+  const visibleItems = navItems.filter((item) => !item.adminOnly || isAdmin)
 
   return (
     <>
@@ -56,7 +58,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
         <nav className="flex flex-1 flex-col gap-1.5" aria-label="Main navigation">
           <span className="label-caps px-3 pb-2">Navigation</span>
-          {navItems.map(({ label, to, icon: Icon }) => (
+          {visibleItems.map(({ label, to, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -87,11 +89,16 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <div className="flex flex-col gap-3 border-t border-line pt-4">
           <div className="flex items-center gap-3 px-2">
             <span className="grid size-9.5 flex-none place-items-center rounded-full bg-gradient-pulse font-display text-xs font-bold shadow-glow-purple">
-              {(email ?? '?').slice(0, 2).toUpperCase()}
+              {email.slice(0, 2).toUpperCase()}
             </span>
-            <p className="max-w-37.5 truncate text-[0.82rem]" title={email ?? undefined}>
-              {email}
-            </p>
+            <div className="min-w-0">
+              <p className="max-w-37.5 truncate text-[0.82rem]" title={email}>
+                {email}
+              </p>
+              <p className={cn('text-[0.72rem]', isAdmin ? 'text-purple' : 'text-silver')}>
+                {isAdmin ? 'Administrator' : 'User'}
+              </p>
+            </div>
           </div>
           <button
             type="button"

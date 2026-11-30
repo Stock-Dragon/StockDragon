@@ -1,23 +1,20 @@
-const STORAGE_KEY = 'stockdragon.session'
-
-export interface StoredSession {
-  token: string
-  email: string
-}
+const STORAGE_KEY = 'stockdragon.token'
+/** Key used by earlier versions (token + email object); removed on first read. */
+const LEGACY_KEY = 'stockdragon.session'
 
 // Storage can throw (private mode, blocked site data) — fail soft, the user just logs in again.
 export const tokenStorage = {
-  read(): StoredSession | null {
+  read(): string | null {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      return raw ? (JSON.parse(raw) as StoredSession) : null
+      localStorage.removeItem(LEGACY_KEY)
+      return localStorage.getItem(STORAGE_KEY)
     } catch {
       return null
     }
   },
-  write(session: StoredSession): void {
+  write(token: string): void {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+      localStorage.setItem(STORAGE_KEY, token)
     } catch {
       /* ignore */
     }
