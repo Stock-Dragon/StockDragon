@@ -20,4 +20,9 @@ dependencies {
     implementation 'com.stockdragon.libraries:financial-statements:1.0'
     implementation 'com.stockdragon.libraries:instruments-provider:1.0'
     implementation 'com.stockdragon.libraries:seaweed:1.0'
+    implementation 'com.stockdragon.libraries:stock-quotes:1.0'
+}
+
+bootRun {
+    workingDir = rootProject.projectDir
 }
